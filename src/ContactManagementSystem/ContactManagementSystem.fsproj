@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <!-- F# compiles files in the order listed: each file may only use files above it. -->
+  <ItemGroup>
+    <Compile Include="Domain/ContactTypes.fs" />
+    <Compile Include="Domain/Contact.fs" />
+    <Compile Include="Services/ContactValidation.fs" />
+    <Compile Include="Services/ContactOperations.fs" />
+    <Compile Include="UI/UIHelpers.fs" />
+    <Compile Include="UI/ContactForm.fs" />
+    <Compile Include="UI/MainForm.fs" />
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+
+</Project>
