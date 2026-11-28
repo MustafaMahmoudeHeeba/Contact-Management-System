@@ -5,3 +5,4 @@
 // It does NOT test collection operations (add/delete/search); see ContactOperationsTests.fs.
 // Fit in the project: Member 4 uses these tests to protect the Domain and validation
 // behaviour whenever teammates change those files.
+namespace ContactManagementSystem.Tests

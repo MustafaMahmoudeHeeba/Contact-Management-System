@@ -7,3 +7,4 @@
 // It must NOT store contacts, search them, or touch Windows Forms.
 // Fit in the project: ContactOperations calls it before adding/updating, and the
 // ContactForm calls it to give immediate feedback to the user.
+namespace ContactManagementSystem.Services

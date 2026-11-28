@@ -6,3 +6,4 @@
 // those belong to the Services layer.
 // Fit in the project: ContactForm and MainForm use these helpers so that they stay
 // short and focused on layout and user interaction.
+namespace ContactManagementSystem.UI

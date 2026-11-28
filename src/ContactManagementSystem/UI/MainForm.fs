@@ -8,3 +8,4 @@
 // Each operation returns a new Map, which replaces the old one in that cell.
 // Fit in the project: Program.fs creates this form and runs it; it uses ContactForm for
 // the add/edit dialog and UIHelpers for repetitive control code.
+namespace ContactManagementSystem.UI

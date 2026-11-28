@@ -6,3 +6,4 @@
 // It contains no logic, no message text, and no Windows Forms code.
 // Fit in the project: it is the first file compiled. Services return these types
 // and the UI turns them into friendly messages for the user.
+namespace ContactManagementSystem.Domain

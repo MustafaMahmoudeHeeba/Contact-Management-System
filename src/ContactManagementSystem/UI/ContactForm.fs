@@ -7,3 +7,4 @@
 // Fit in the project: MainForm calls `ContactForm.show` and receives Some contact
 // (user pressed Save) or None (user cancelled).
 
+namespace ContactManagementSystem.UI
