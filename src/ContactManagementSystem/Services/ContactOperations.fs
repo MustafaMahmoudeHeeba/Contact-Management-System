@@ -1,12 +1,4 @@
 // ContactOperations.fs
-// This file contains the main business logic of the application: add, update, delete,
-// find, search and list contacts.
-// Contacts live in an immutable Map<int, Contact> (key = contact Id). Every operation
-// takes the current Map and RETURNS A NEW Map; nothing is ever modified in place.
-// Operations that can fail return Result<_, OperationError> instead of throwing.
-// It must NOT know anything about Windows Forms, and it keeps no global state.
-// Fit in the project: the UI calls these functions and keeps the latest Map;
-// the tests call them directly without any GUI.
 
 namespace ContactManagementSystem.Services
 
@@ -20,51 +12,145 @@ module ContactOperations =
         if Map.isEmpty contacts then 1
         else (contacts |> Map.toSeq |> Seq.map fst |> Seq.max) + 1
 
-    let add (contact: Contact) (contacts: Map<int, Contact>) : Result<Map<int, Contact>, OperationError> =
+    // Check whether a phone number already exists.
+    // Phone formatting is ignored during comparison.
+    let private phoneExists
+        (phone: string)
+        (excludeId: int option)
+        (contacts: Map<int, Contact>) : bool =
+
+        let normalizedPhone = Contact.digitsOnly phone
+
+        contacts
+        |> Map.exists (fun id contact ->
+            Some id <> excludeId
+            && Contact.digitsOnly contact.Phone = normalizedPhone
+        )
+
+    // Add a new contact.
+    let add
+        (contact: Contact)
+        (contacts: Map<int, Contact>)
+        : Result<Map<int, Contact>, OperationError> =
+
         match ContactValidation.validateContact contact with
         | Error errs -> Error (InvalidContact errs)
-        | Ok valid ->
-            if Map.containsKey valid.Id contacts then Error (DuplicateId valid.Id)
-            else Ok (Map.add valid.Id valid contacts)
 
-    let update (contact: Contact) (contacts: Map<int, Contact>) : Result<Map<int, Contact>, OperationError> =
+        | Ok valid ->
+            if phoneExists valid.Phone None contacts then
+                Error (DuplicatePhone valid.Phone)
+
+            elif Map.containsKey valid.Id contacts then
+                Error (DuplicateId valid.Id)
+
+            else
+                Ok (Map.add valid.Id valid contacts)
+
+    // Update an existing contact.
+    let update
+        (contact: Contact)
+        (contacts: Map<int, Contact>)
+        : Result<Map<int, Contact>, OperationError> =
+
         match ContactValidation.validateContact contact with
         | Error errs -> Error (InvalidContact errs)
+
         | Ok valid ->
-            if Map.containsKey valid.Id contacts then Ok (Map.add valid.Id valid contacts)
-            else Error (ContactNotFound valid.Id)
+            if not (Map.containsKey valid.Id contacts) then
+                Error (ContactNotFound valid.Id)
 
-    let delete (id: int) (contacts: Map<int, Contact>) : Result<Map<int, Contact>, OperationError> =
-        if Map.containsKey id contacts then Ok (Map.remove id contacts)
-        else Error (ContactNotFound id)
+            elif phoneExists valid.Phone (Some valid.Id) contacts then
+                Error (DuplicatePhone valid.Phone)
 
-    let find (id: int) (contacts: Map<int, Contact>) : Contact option =
+            else
+                Ok (Map.add valid.Id valid contacts)
+
+    // Delete a contact using its internal Id.
+    let delete
+        (id: int)
+        (contacts: Map<int, Contact>)
+        : Result<Map<int, Contact>, OperationError> =
+
+        if Map.containsKey id contacts then
+            Ok (Map.remove id contacts)
+        else
+            Error (ContactNotFound id)
+
+    // Find a contact using its internal Id.
+    let find
+        (id: int)
+        (contacts: Map<int, Contact>)
+        : Contact option =
+
         Map.tryFind id contacts
 
+    // Return all contacts.
     let getAll (contacts: Map<int, Contact>) : Contact list =
-        contacts |> Map.toList |> List.map snd 
+        contacts
+        |> Map.toList
+        |> List.map snd
 
-    let searchByName (text: string) (contacts: Map<int, Contact>) : Contact list =
+    // Search contacts by name.
+    let searchByName
+        (text: string)
+        (contacts: Map<int, Contact>) : Contact list =
+
         let q = (Contact.trimText text).ToLowerInvariant()
-        getAll contacts
-        |> List.filter (fun c -> q = "" || c.Name.ToLowerInvariant().Contains q)
 
-    let searchByPhone (text: string) (contacts: Map<int, Contact>) : Contact list =
+        getAll contacts
+        |> List.filter (fun c ->
+            q = "" || c.Name.ToLowerInvariant().Contains q
+        )
+
+    // Search contacts by phone number.
+    let searchByPhone
+        (text: string)
+        (contacts: Map<int, Contact>) : Contact list =
+
         let q = Contact.digitsOnly text
-        if Contact.trimText text = "" then getAll contacts
-        elif q = "" then []  
+
+        if Contact.trimText text = "" then
+            getAll contacts
+
+        elif q = "" then
+            []
+
         else
             getAll contacts
-            |> List.filter (fun c -> (Contact.digitsOnly c.Phone).Contains q)
+            |> List.filter (fun c ->
+                (Contact.digitsOnly c.Phone).Contains q
+            )
 
-    let search (nameText: string) (phoneText: string) (contacts: Map<int, Contact>) : Contact list =
-        let byName = searchByName nameText contacts |> List.map (fun c -> c.Id) |> Set.ofList
+    // Search by both name and phone.
+    let search
+        (nameText: string)
+        (phoneText: string)
+        (contacts: Map<int, Contact>) : Contact list =
+
+        let byName =
+            searchByName nameText contacts
+            |> List.map (fun c -> c.Id)
+            |> Set.ofList
+
         searchByPhone phoneText contacts
-        |> List.filter (fun c -> Set.contains c.Id byName)
+        |> List.filter (fun c ->
+            Set.contains c.Id byName
+        )
 
+    // Convert operation errors into user-friendly messages.
     let errorMessage (error: OperationError) : string =
+
         match error with
         | InvalidContact errs ->
-            errs |> List.map ContactValidation.errorMessage |> String.concat "\n"
-        | DuplicateId id -> sprintf "A contact with Id %d already exists." id
-        | ContactNotFound id -> sprintf "No contact found with Id %d." id
+            errs
+            |> List.map ContactValidation.errorMessage
+            |> String.concat "\n"
+
+        | DuplicateId id ->
+            sprintf "A contact with Id %d already exists." id
+
+        | DuplicatePhone phone ->
+            sprintf "A contact with phone number %s already exists." phone
+
+        | ContactNotFound id ->
+            sprintf "No contact found with Id %d." id

@@ -12,4 +12,5 @@ type ValidationError =
 type OperationError =
     | InvalidContact of ValidationError list
     | DuplicateId of int
+    | DuplicatePhone of string
     | ContactNotFound of int
